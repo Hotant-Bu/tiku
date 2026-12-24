@@ -19,6 +19,8 @@ pub enum AppError {
     Db(sqlx::Error),
     /// 资源不存在（对应 HTTP 404）
     NotFound(String),
+    /// 请求参数非法（对应 HTTP 400）
+    BadRequest(String),
 }
 
 /// From trait：定义"自动类型转换"。
@@ -44,6 +46,7 @@ impl IntoResponse for AppError {
                 )
             }
             AppError::NotFound(msg) => (StatusCode::NOT_FOUND, msg),
+            AppError::BadRequest(msg) => (StatusCode::BAD_REQUEST, msg),
         };
 
         let body = Json(json!({

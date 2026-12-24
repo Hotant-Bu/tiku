@@ -29,8 +29,9 @@ pub async fn list(
         r#"SELECT COUNT(*) FROM tk_questions
            WHERE COALESCE(one_module,'') LIKE ? OR COALESCE(two_module,'') LIKE ?
               OR COALESCE(three_module,'') LIKE ? OR COALESCE(four_module,'') LIKE ?
-              OR COALESCE(five_module,'') LIKE ?"#,
+              OR COALESCE(five_module,'') LIKE ? OR COALESCE(module_code,'') LIKE ?"#,
     )
+    .bind(&kw)
     .bind(&kw)
     .bind(&kw)
     .bind(&kw)
@@ -40,13 +41,14 @@ pub async fn list(
     .await?;
 
     let list = sqlx::query_as::<_, Question>(
-        r#"SELECT id, one_module, two_module, three_module, four_module, five_module
+        r#"SELECT id, one_module, two_module, three_module, four_module, five_module, module_code
            FROM tk_questions
            WHERE COALESCE(one_module,'') LIKE ? OR COALESCE(two_module,'') LIKE ?
               OR COALESCE(three_module,'') LIKE ? OR COALESCE(four_module,'') LIKE ?
-              OR COALESCE(five_module,'') LIKE ?
+              OR COALESCE(five_module,'') LIKE ? OR COALESCE(module_code,'') LIKE ?
            ORDER BY id DESC LIMIT ? OFFSET ?"#,
     )
+    .bind(&kw)
     .bind(&kw)
     .bind(&kw)
     .bind(&kw)
@@ -70,7 +72,7 @@ pub async fn list(
 /// GET /api/questions/all
 pub async fn list_all(State(pool): State<MySqlPool>) -> AppResult<Json<ApiResp<Vec<Question>>>> {
     let list = sqlx::query_as::<_, Question>(
-        r#"SELECT id, one_module, two_module, three_module, four_module, five_module
+        r#"SELECT id, one_module, two_module, three_module, four_module, five_module, module_code
            FROM tk_questions ORDER BY id"#,
     )
     .fetch_all(&pool)
@@ -86,7 +88,7 @@ pub async fn detail(
     Path(id): Path<i64>,
 ) -> AppResult<Json<ApiResp<Question>>> {
     let row = sqlx::query_as::<_, Question>(
-        r#"SELECT id, one_module, two_module, three_module, four_module, five_module
+        r#"SELECT id, one_module, two_module, three_module, four_module, five_module, module_code
            FROM tk_questions WHERE id = ?"#,
     )
     .bind(id)
@@ -105,19 +107,20 @@ pub async fn create(
     Json(payload): Json<QuestionPayload>,
 ) -> AppResult<Json<ApiResp<Question>>> {
     let result = sqlx::query(
-        r#"INSERT INTO tk_questions (one_module, two_module, three_module, four_module, five_module)
-           VALUES (?, ?, ?, ?, ?)"#,
+        r#"INSERT INTO tk_questions (one_module, two_module, three_module, four_module, five_module, module_code)
+           VALUES (?, ?, ?, ?, ?, ?)"#,
     )
     .bind(&payload.one_module)
     .bind(&payload.two_module)
     .bind(&payload.three_module)
     .bind(&payload.four_module)
     .bind(&payload.five_module)
+    .bind(&payload.module_code)
     .execute(&pool)
     .await?;
 
     let row = sqlx::query_as::<_, Question>(
-        r#"SELECT id, one_module, two_module, three_module, four_module, five_module
+        r#"SELECT id, one_module, two_module, three_module, four_module, five_module, module_code
            FROM tk_questions WHERE id = ?"#,
     )
     .bind(result.last_insert_id() as i64)
@@ -145,13 +148,14 @@ pub async fn update(
             "three_module",
             "four_module",
             "five_module",
+            "module_code",
         ],
         &payload,
     )
     .await?;
 
     let row = sqlx::query_as::<_, Question>(
-        r#"SELECT id, one_module, two_module, three_module, four_module, five_module
+        r#"SELECT id, one_module, two_module, three_module, four_module, five_module, module_code
            FROM tk_questions WHERE id = ?"#,
     )
     .bind(id)

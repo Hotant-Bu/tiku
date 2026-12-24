@@ -10,6 +10,8 @@
 pub mod paper; // 试卷 CRUD + 试卷详情（含关联的试题与地区）
 pub mod paper_question_rel; // 试卷-试题关联 CRUD
 pub mod paper_region_rel; // 试卷-地区关联 CRUD
+pub mod paper_tag; // 试卷标签 CRUD
 pub mod question; // 试题标签 CRUD
+pub mod question_tag; // 题目标签 CRUD
 pub mod region; // 地区 CRUD
 mod sql_util; // 内部辅助：部分字段更新的动态 UPDATE 拼装（不对外暴露路由）

@@ -18,7 +18,9 @@ use axum::{
 };
 use sqlx::MySqlPool;
 
-use crate::handlers::{paper, paper_question_rel, paper_region_rel, question, region};
+use crate::handlers::{
+    paper, paper_question_rel, paper_region_rel, paper_tag, question, question_tag, region,
+};
 
 /// 创建完整的路由器（参数为共享的 MySQL 连接池）
 pub fn create_router(pool: MySqlPool) -> Router {
@@ -69,6 +71,30 @@ pub fn create_router(pool: MySqlPool) -> Router {
         .route(
             "/api/paper-regions/{id}",
             put(paper_region_rel::update).delete(paper_region_rel::delete),
+        )
+        // ===== 试卷标签 paper_tags =====
+        .route(
+            "/api/paper-tags",
+            get(paper_tag::list).post(paper_tag::create),
+        )
+        .route("/api/paper-tags/all", get(paper_tag::list_all))
+        .route(
+            "/api/paper-tags/{id}",
+            get(paper_tag::detail)
+                .put(paper_tag::update)
+                .delete(paper_tag::delete),
+        )
+        // ===== 题目标签 question_tags =====
+        .route(
+            "/api/question-tags",
+            get(question_tag::list).post(question_tag::create),
+        )
+        .route("/api/question-tags/all", get(question_tag::list_all))
+        .route(
+            "/api/question-tags/{id}",
+            get(question_tag::detail)
+                .put(question_tag::update)
+                .delete(question_tag::delete),
         )
         .with_state(pool)
 }

@@ -22,6 +22,8 @@ pub struct Question {
     pub four_module: Option<String>,
     /// 五层：更细做法
     pub five_module: Option<String>,
+    /// 模块代码
+    pub module_code: Option<String>,
 }
 
 /// 新增/更新试题标签的请求体
@@ -32,4 +34,5 @@ pub struct QuestionPayload {
     pub three_module: Option<String>,
     pub four_module: Option<String>,
     pub five_module: Option<String>,
+    pub module_code: Option<String>,
 }

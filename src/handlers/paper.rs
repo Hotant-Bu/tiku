@@ -97,7 +97,7 @@ pub async fn detail(
 
     // 关联的试题：关联表 INNER JOIN 试题表
     let questions = sqlx::query_as::<_, Question>(
-        r#"SELECT q.id, q.one_module, q.two_module, q.three_module, q.four_module, q.five_module
+        r#"SELECT q.id, q.one_module, q.two_module, q.three_module, q.four_module, q.five_module, q.module_code
            FROM paper_question_relationship r
            JOIN tk_questions q ON q.id = r.question_id
            WHERE r.paper_id = ?

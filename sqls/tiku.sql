@@ -77,11 +77,41 @@ CREATE TABLE `tk_questions`  (
   `three_module` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '三级模块，知识点',
   `four_module` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '四层，考法',
   `five_module` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '五层，更细做法',
+  `module_code` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '模块代码',
   PRIMARY KEY (`id`) USING BTREE
 ) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Records of tk_questions
+-- ----------------------------
+
+-- ----------------------------
+-- Table structure for paper_tags
+-- ----------------------------
+DROP TABLE IF EXISTS `paper_tags`;
+CREATE TABLE `paper_tags`  (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `tag_name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '标签名称',
+  PRIMARY KEY (`id`) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci ROW_FORMAT = Dynamic COMMENT = '试卷标签';
+
+-- ----------------------------
+-- Records of paper_tags
+-- ----------------------------
+
+-- ----------------------------
+-- Table structure for question_tags
+-- ----------------------------
+DROP TABLE IF EXISTS `question_tags`;
+CREATE TABLE `question_tags`  (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `tag_name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '标签名称',
+  `parent_tag_id` bigint NOT NULL DEFAULT 0 COMMENT '父级标签ID',
+  PRIMARY KEY (`id`) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci ROW_FORMAT = Dynamic COMMENT = '题目标签';
+
+-- ----------------------------
+-- Records of question_tags
 -- ----------------------------
 
 -- ----------------------------
