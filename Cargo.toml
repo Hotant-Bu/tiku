@@ -1,0 +1,25 @@
+[package]
+name = "tiku"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+# axum：基于 tokio + tower 生态的现代化 Web 框架，路由/中间件/提取器(Extractor)体系完善
+axum = "0.8"
+# tokio：Rust 异步运行时，提供任务调度、异步 IO、定时器等基础设施，"full" 开启全部特性
+tokio = { version = "1", features = ["full"] }
+# sqlx：异步 SQL 库，采用"运行时校验 SQL"方式（区别于编译期校验宏），
+#       适合本地已有 MySQL 数据库、表结构可能变化的项目场景
+#   runtime-tokio-rustls：使用 tokio 运行时 + rustls(TLS 加密实现，纯 Rust，无需 OpenSSL 系统依赖)
+#   mysql：MySQL 协议驱动
+sqlx = { version = "0.8", features = ["runtime-tokio-rustls", "mysql"] }
+# serde：序列化/反序列化框架（JSON <-> Rust 结构体的桥梁）
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# tower-http：HTTP 通用中间件集合，这里用 cors 特性解决浏览器跨域(CORS)问题
+tower-http = { version = "0.6", features = ["cors"] }
+# tracing / tracing-subscriber：结构化日志框架（比 println! 更强大的日志/追踪体系）
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+# dotenvy：读取 .env 文件中的环境变量（数据库连接串等敏感配置不进代码）
+dotenvy = "0.15"
