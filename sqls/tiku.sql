@@ -53,7 +53,6 @@ CREATE TABLE `paper_region_relationship`  (
 DROP TABLE IF EXISTS `tk_paper`;
 CREATE TABLE `tk_paper`  (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键',
-  `region_id` bigint NULL DEFAULT NULL COMMENT '地区ID',
   `school_phase` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '学段，小学，初中，高中',
   `grade` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '年级',
   `school_year_start` int NULL DEFAULT 0 COMMENT '学年开始年份',

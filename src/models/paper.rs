@@ -8,8 +8,6 @@ use sqlx::FromRow;
 pub struct Paper {
     /// 主键
     pub id: i64,
-    /// 地区 ID（冗余字段；正式的试卷-地区关联在 paper_region_relationship 表）
-    pub region_id: Option<i64>,
     /// 学段：小学 / 初中 / 高中
     pub school_phase: Option<String>,
     /// 年级
@@ -27,7 +25,6 @@ pub struct Paper {
 /// 新增/更新试卷的请求体
 #[derive(Debug, Deserialize)]
 pub struct PaperPayload {
-    pub region_id: Option<i64>,
     pub school_phase: Option<String>,
     pub grade: Option<String>,
     pub school_year_start: Option<i32>,

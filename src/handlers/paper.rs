@@ -40,7 +40,7 @@ pub async fn list(
     .await?;
 
     let list = sqlx::query_as::<_, Paper>(
-        r#"SELECT id, region_id, school_phase, grade, school_year_start, school_year_end,
+        r#"SELECT id, school_phase, grade, school_year_start, school_year_end,
                   school_term, subject
            FROM tk_paper
            WHERE COALESCE(school_phase,'') LIKE ? OR COALESCE(grade,'') LIKE ?
@@ -84,7 +84,7 @@ pub async fn detail(
     Path(id): Path<i64>,
 ) -> AppResult<Json<ApiResp<PaperDetail>>> {
     let paper = sqlx::query_as::<_, Paper>(
-        r#"SELECT id, region_id, school_phase, grade, school_year_start, school_year_end,
+        r#"SELECT id, school_phase, grade, school_year_start, school_year_end,
                   school_term, subject
            FROM tk_paper WHERE id = ?"#,
     )
@@ -133,10 +133,9 @@ pub async fn create(
 ) -> AppResult<Json<ApiResp<Paper>>> {
     let result = sqlx::query(
         r#"INSERT INTO tk_paper
-           (region_id, school_phase, grade, school_year_start, school_year_end, school_term, subject)
-           VALUES (?, ?, ?, ?, ?, ?, ?)"#,
+           (school_phase, grade, school_year_start, school_year_end, school_term, subject)
+           VALUES (?, ?, ?, ?, ?, ?)"#,
     )
-    .bind(payload.region_id)
     .bind(&payload.school_phase)
     .bind(&payload.grade)
     .bind(payload.school_year_start)
@@ -147,7 +146,7 @@ pub async fn create(
     .await?;
 
     let row = sqlx::query_as::<_, Paper>(
-        r#"SELECT id, region_id, school_phase, grade, school_year_start, school_year_end,
+        r#"SELECT id, school_phase, grade, school_year_start, school_year_end,
                   school_term, subject
            FROM tk_paper WHERE id = ?"#,
     )
@@ -168,11 +167,10 @@ pub async fn update(
 ) -> AppResult<Json<ApiResp<Paper>>> {
     let result = sqlx::query(
         r#"UPDATE tk_paper
-           SET region_id=?, school_phase=?, grade=?, school_year_start=?,
+           SET school_phase=?, grade=?, school_year_start=?,
                school_year_end=?, school_term=?, subject=?
            WHERE id=?"#,
     )
-    .bind(payload.region_id)
     .bind(&payload.school_phase)
     .bind(&payload.grade)
     .bind(payload.school_year_start)
@@ -188,7 +186,7 @@ pub async fn update(
     }
 
     let row = sqlx::query_as::<_, Paper>(
-        r#"SELECT id, region_id, school_phase, grade, school_year_start, school_year_end,
+        r#"SELECT id, school_phase, grade, school_year_start, school_year_end,
                   school_term, subject
            FROM tk_paper WHERE id = ?"#,
     )
