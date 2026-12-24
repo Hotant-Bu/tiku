@@ -4,8 +4,10 @@ use axum::{
     extract::{Path, Query, State},
     Json,
 };
+use serde_json::{Map, Value};
 use sqlx::MySqlPool;
 
+use super::sql_util;
 use crate::error::{AppError, AppResult};
 use crate::models::common::{ApiResp, PageQuery, PageResult};
 use crate::models::region::{Region, RegionPayload};
@@ -127,36 +129,33 @@ pub async fn create(
     Ok(ApiResp::ok(row))
 }
 
-/// 更新地区
+/// 更新地区（部分字段更新）
 ///
-/// PUT /api/regions/{id}
-/// rows_affected() = 0 表示该 id 不存在，返回 404
+/// PUT /api/regions/{id}   body 例如：{ "city": "上海" }
+/// 只更新 JSON 中出现的字段，未出现的字段保留数据库原值；
+/// 显式传 null 才表示将该字段清为 NULL。
 pub async fn update(
     State(pool): State<MySqlPool>,
     Path(id): Path<i64>,
-    Json(payload): Json<RegionPayload>,
+    Json(payload): Json<Map<String, Value>>,
 ) -> AppResult<Json<ApiResp<Region>>> {
-    let result = sqlx::query(
-        "UPDATE tk_region SET country=?, province=?, city=?, district=? WHERE id=?",
+    sql_util::partial_update(
+        &pool,
+        "tk_region",
+        id,
+        &["country", "province", "city", "district"],
+        &payload,
     )
-    .bind(&payload.country)
-    .bind(&payload.province)
-    .bind(&payload.city)
-    .bind(&payload.district)
-    .bind(id)
-    .execute(&pool)
     .await?;
 
-    if result.rows_affected() == 0 {
-        return Err(AppError::NotFound(format!("地区不存在: id={}", id)));
-    }
-
+    // 回查行；不存在则 404（也覆盖了"该 id 不存在"的场景）
     let row = sqlx::query_as::<_, Region>(
         "SELECT id, country, province, city, district FROM tk_region WHERE id = ?",
     )
     .bind(id)
-    .fetch_one(&pool)
-    .await?;
+    .fetch_optional(&pool)
+    .await?
+    .ok_or_else(|| AppError::NotFound(format!("地区不存在: id={}", id)))?;
 
     Ok(ApiResp::ok(row))
 }

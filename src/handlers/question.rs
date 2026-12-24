@@ -4,8 +4,10 @@ use axum::{
     extract::{Path, Query, State},
     Json,
 };
+use serde_json::{Map, Value};
 use sqlx::MySqlPool;
 
+use super::sql_util;
 use crate::error::{AppError, AppResult};
 use crate::models::common::{ApiResp, PageQuery, PageResult};
 use crate::models::question::{Question, QuestionPayload};
@@ -125,42 +127,37 @@ pub async fn create(
     Ok(ApiResp::ok(row))
 }
 
-/// 更新试题标签
+/// 更新试题标签（部分字段更新：未出现的字段保留原值）
 ///
 /// PUT /api/questions/{id}
 pub async fn update(
     State(pool): State<MySqlPool>,
     Path(id): Path<i64>,
-    Json(payload): Json<QuestionPayload>,
+    Json(payload): Json<Map<String, Value>>,
 ) -> AppResult<Json<ApiResp<Question>>> {
-    let result = sqlx::query(
-        r#"UPDATE tk_questions
-           SET one_module=?, two_module=?, three_module=?, four_module=?, five_module=?
-           WHERE id=?"#,
+    sql_util::partial_update(
+        &pool,
+        "tk_questions",
+        id,
+        &[
+            "one_module",
+            "two_module",
+            "three_module",
+            "four_module",
+            "five_module",
+        ],
+        &payload,
     )
-    .bind(&payload.one_module)
-    .bind(&payload.two_module)
-    .bind(&payload.three_module)
-    .bind(&payload.four_module)
-    .bind(&payload.five_module)
-    .bind(id)
-    .execute(&pool)
     .await?;
-
-    if result.rows_affected() == 0 {
-        return Err(AppError::NotFound(format!(
-            "试题标签不存在: id={}",
-            id
-        )));
-    }
 
     let row = sqlx::query_as::<_, Question>(
         r#"SELECT id, one_module, two_module, three_module, four_module, five_module
            FROM tk_questions WHERE id = ?"#,
     )
     .bind(id)
-    .fetch_one(&pool)
-    .await?;
+    .fetch_optional(&pool)
+    .await?
+    .ok_or_else(|| AppError::NotFound(format!("试题标签不存在: id={}", id)))?;
 
     Ok(ApiResp::ok(row))
 }

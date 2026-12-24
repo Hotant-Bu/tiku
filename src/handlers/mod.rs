@@ -12,3 +12,4 @@ pub mod paper_question_rel; // 试卷-试题关联 CRUD
 pub mod paper_region_rel; // 试卷-地区关联 CRUD
 pub mod question; // 试题标签 CRUD
 pub mod region; // 地区 CRUD
+mod sql_util; // 内部辅助：部分字段更新的动态 UPDATE 拼装（不对外暴露路由）

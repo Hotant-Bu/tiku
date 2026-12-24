@@ -4,8 +4,10 @@ use axum::{
     extract::{Path, Query, State},
     Json,
 };
+use serde_json::{Map, Value};
 use sqlx::MySqlPool;
 
+use super::sql_util;
 use crate::error::{AppError, AppResult};
 use crate::models::common::{ApiResp, PageResult};
 use crate::models::paper_question_rel::{
@@ -90,40 +92,38 @@ pub async fn create(
     Ok(ApiResp::ok(row))
 }
 
-/// 更新关联
+/// 更新关联（部分字段更新：未出现的字段保留原值）
 ///
 /// PUT /api/paper-questions/{id}
 pub async fn update(
     State(pool): State<MySqlPool>,
     Path(id): Path<i64>,
-    Json(payload): Json<PaperQuestionRelPayload>,
+    Json(payload): Json<Map<String, Value>>,
 ) -> AppResult<Json<ApiResp<PaperQuestionRel>>> {
-    if let Some(pid) = payload.paper_id {
+    // 仅当请求中出现了对应键时，才做目标行存在性校验
+    if let Some(pid) = payload.get("paper_id").and_then(|v| v.as_i64()) {
         ensure_exists(&pool, "tk_paper", pid, "试卷").await?;
     }
-    if let Some(qid) = payload.question_id {
+    if let Some(qid) = payload.get("question_id").and_then(|v| v.as_i64()) {
         ensure_exists(&pool, "tk_questions", qid, "试题").await?;
     }
 
-    let result = sqlx::query(
-        "UPDATE paper_question_relationship SET paper_id=?, question_id=? WHERE id=?",
+    sql_util::partial_update(
+        &pool,
+        "paper_question_relationship",
+        id,
+        &["paper_id", "question_id"],
+        &payload,
     )
-    .bind(payload.paper_id)
-    .bind(payload.question_id)
-    .bind(id)
-    .execute(&pool)
     .await?;
-
-    if result.rows_affected() == 0 {
-        return Err(AppError::NotFound(format!("关联不存在: id={}", id)));
-    }
 
     let row = sqlx::query_as::<_, PaperQuestionRel>(
         "SELECT id, paper_id, question_id FROM paper_question_relationship WHERE id = ?",
     )
     .bind(id)
-    .fetch_one(&pool)
-    .await?;
+    .fetch_optional(&pool)
+    .await?
+    .ok_or_else(|| AppError::NotFound(format!("关联不存在: id={}", id)))?;
 
     Ok(ApiResp::ok(row))
 }

@@ -4,8 +4,10 @@ use axum::{
     extract::{Path, Query, State},
     Json,
 };
+use serde_json::{Map, Value};
 use sqlx::MySqlPool;
 
+use super::sql_util;
 use crate::error::{AppError, AppResult};
 use crate::models::common::{ApiResp, PageResult};
 use crate::models::paper_region_rel::{
@@ -85,40 +87,37 @@ pub async fn create(
     Ok(ApiResp::ok(row))
 }
 
-/// 更新关联
+/// 更新关联（部分字段更新：未出现的字段保留原值）
 ///
 /// PUT /api/paper-regions/{id}
 pub async fn update(
     State(pool): State<MySqlPool>,
     Path(id): Path<i64>,
-    Json(payload): Json<PaperRegionRelPayload>,
+    Json(payload): Json<Map<String, Value>>,
 ) -> AppResult<Json<ApiResp<PaperRegionRel>>> {
-    if let Some(pid) = payload.paper_id {
+    if let Some(pid) = payload.get("paper_id").and_then(|v| v.as_i64()) {
         ensure_exists(&pool, "tk_paper", pid, "试卷").await?;
     }
-    if let Some(rid) = payload.region_id {
+    if let Some(rid) = payload.get("region_id").and_then(|v| v.as_i64()) {
         ensure_exists(&pool, "tk_region", rid, "地区").await?;
     }
 
-    let result = sqlx::query(
-        "UPDATE paper_region_relationship SET paper_id=?, region_id=? WHERE id=?",
+    sql_util::partial_update(
+        &pool,
+        "paper_region_relationship",
+        id,
+        &["paper_id", "region_id"],
+        &payload,
     )
-    .bind(payload.paper_id)
-    .bind(payload.region_id)
-    .bind(id)
-    .execute(&pool)
     .await?;
-
-    if result.rows_affected() == 0 {
-        return Err(AppError::NotFound(format!("关联不存在: id={}", id)));
-    }
 
     let row = sqlx::query_as::<_, PaperRegionRel>(
         "SELECT id, paper_id, region_id FROM paper_region_relationship WHERE id = ?",
     )
     .bind(id)
-    .fetch_one(&pool)
-    .await?;
+    .fetch_optional(&pool)
+    .await?
+    .ok_or_else(|| AppError::NotFound(format!("关联不存在: id={}", id)))?;
 
     Ok(ApiResp::ok(row))
 }

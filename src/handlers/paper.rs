@@ -6,8 +6,10 @@ use axum::{
     Json,
 };
 use serde::Serialize;
+use serde_json::{Map, Value};
 use sqlx::MySqlPool;
 
+use super::sql_util;
 use crate::error::{AppError, AppResult};
 use crate::models::common::{ApiResp, PageQuery, PageResult};
 use crate::models::paper::{Paper, PaperPayload};
@@ -157,33 +159,29 @@ pub async fn create(
     Ok(ApiResp::ok(row))
 }
 
-/// 更新试卷
+/// 更新试卷（部分字段更新：未出现的字段保留原值）
 ///
 /// PUT /api/papers/{id}
 pub async fn update(
     State(pool): State<MySqlPool>,
     Path(id): Path<i64>,
-    Json(payload): Json<PaperPayload>,
+    Json(payload): Json<Map<String, Value>>,
 ) -> AppResult<Json<ApiResp<Paper>>> {
-    let result = sqlx::query(
-        r#"UPDATE tk_paper
-           SET school_phase=?, grade=?, school_year_start=?,
-               school_year_end=?, school_term=?, subject=?
-           WHERE id=?"#,
+    sql_util::partial_update(
+        &pool,
+        "tk_paper",
+        id,
+        &[
+            "school_phase",
+            "grade",
+            "school_year_start",
+            "school_year_end",
+            "school_term",
+            "subject",
+        ],
+        &payload,
     )
-    .bind(&payload.school_phase)
-    .bind(&payload.grade)
-    .bind(payload.school_year_start)
-    .bind(payload.school_year_end)
-    .bind(&payload.school_term)
-    .bind(&payload.subject)
-    .bind(id)
-    .execute(&pool)
     .await?;
-
-    if result.rows_affected() == 0 {
-        return Err(AppError::NotFound(format!("试卷不存在: id={}", id)));
-    }
 
     let row = sqlx::query_as::<_, Paper>(
         r#"SELECT id, school_phase, grade, school_year_start, school_year_end,
@@ -191,8 +189,9 @@ pub async fn update(
            FROM tk_paper WHERE id = ?"#,
     )
     .bind(id)
-    .fetch_one(&pool)
-    .await?;
+    .fetch_optional(&pool)
+    .await?
+    .ok_or_else(|| AppError::NotFound(format!("试卷不存在: id={}", id)))?;
 
     Ok(ApiResp::ok(row))
 }
